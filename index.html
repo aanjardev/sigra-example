@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prototype SIGRA UM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script type="module" src="https://unpkg.com/heroicons@2.1.1/24/outline/index.js"></script>
+    <style>
+        /* Menggunakan font Inter sebagai default */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f4f7f6; /* Warna latar belakang netral */
+        }
+        /* Kelas untuk menyembunyikan/menampilkan halaman */
+        .page {
+            display: none; /* Sembunyikan semua halaman secara default */
+        }
+        .page.active {
+            display: block; /* Tampilkan hanya halaman yang aktif */
+        }
+        /* Animasi sederhana untuk transisi halaman */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .page.active {
+            animation: fadeIn 0.3s ease-out;
+        }
+        /* Style untuk checkbox jadwal yang lebih menarik */
+        .schedule-checkbox:checked + label {
+            background-color: #10B981; /* emerald-500 */
+            color: white;
+            border-color: #10B981;
+        }
+        .schedule-checkbox:disabled + label {
+            background-color: #FEE2E2; /* red-100 */
+            color: #9CA3AF; /* gray-400 */
+            border-color: #FECACA; /* red-200 */
+            cursor: pointer; /* Diubah jadi pointer agar bisa diklik untuk tooltip */
+        }
+        .schedule-checkbox:disabled + label .course-title {
+            color: #EF4444; /* red-500 */
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+
+    <div id="page-login" class="page active">
+        <div class="max-w-lg mx-auto">
+            <div class="bg-white p-8 rounded-2xl shadow-lg mt-20 md:mt-32">
+                <h1 class="text-3xl font-bold text-center text-blue-800 mb-2">SIGRA UM</h1>
+                <p class="text-center text-gray-600 mb-8">Sistem Informasi Gedung & Ruangan</p>
+                
+                <form id="login-form" class="space-y-6">
+                    <div>
+                        <label for="nim" class="block text-sm font-medium text-gray-700 mb-1">NIM</label>
+                        <input type="text" id="nim" name="nim" value="12345678" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Masukkan NIM Anda">
+                    </div>
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                        <input type="password" id="password" name="password" value="password" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Masukkan Password">
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition duration-300">
+                        Login
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-shell" class="hidden">
+        
+        <div id="sidebar" class="fixed inset-y-0 left-0 w-64 bg-white shadow-lg p-6 transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out z-30">
+            <h2 class="text-3xl font-bold text-blue-800 mb-8">SIGRA</h2>
+            <nav class="space-y-3">
+                <a href="#" id="nav-dashboard" onclick="navigateTo('page-dashboard', this.id)" class="flex items-center space-x-3 p-2 rounded-lg bg-blue-100 text-blue-700 font-semibold">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                    </svg>
+                    <span>Cari Ruangan</span>
+                </a>
+                <a href="#" id="nav-history" onclick="navigateTo('page-history', this.id)" class="flex items-center space-x-3 p-2 rounded-lg text-gray-600 hover:bg-gray-100">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>History Ajuan</span>
+                </a>
+                <a href="#" id="nav-profile" onclick="navigateTo('page-profile', this.id)" class="flex items-center space-x-3 p-2 rounded-lg text-gray-600 hover:bg-gray-100">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M17.982 18.725A7.488 7.488 0 0012 15.75a7.488 7.488 0 00-5.982 2.975m11.963 0a9 9 0 10-11.963 0m11.963 0A8.966 8.966 0 0112 21a8.966 8.966 0 01-5.982-2.275M15 9.75a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    <span>Profil</span>
+                </a>
+            </nav>
+        </div>
+
+        <div id="sidebar-overlay" class="fixed inset-0 bg-black opacity-50 z-20 hidden md:hidden" onclick="toggleSidebar()"></div>
+
+        <div id="main-content" class="md:ml-64 transition-all duration-300 ease-in-out">
+            
+            <nav id="navbar" class="bg-white shadow-md p-4 flex justify-between items-center sticky top-0 z-10">
+                <button class="md:hidden p-2" onclick="toggleSidebar()">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                    </svg>
+                </button>
+                
+                <h1 id="page-title" class="text-xl font-semibold text-gray-800">Cari Ruangan (GKB)</h1>
+                
+                <button onclick="logout()" class="text-sm text-blue-600 hover:underline flex items-center space-x-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+                    </svg>
+                    <span>Logout</span>
+                </button>
+            </nav>
+
+            <div class="container mx-auto max-w-6xl p-4 md:p-8" onclick="hideTooltip()">
+                
+                <div id="page-dashboard" class="page">
+                    <div class="bg-white p-4 rounded-lg shadow-md mb-6 grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+                        <div>
+                            <label for="filter-gedung" class="block text-sm font-medium text-gray-700 mb-1">Gedung</label>
+                            <select id="filter-gedung" class="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="Semua">Semua Gedung</option>
+                                <option value="A19">A19</option>
+                                <option value="A20">A20</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filter-hari" class="block text-sm font-medium text-gray-700 mb-1">Hari</label>
+                            <select id="filter-hari" class="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="Senin">Senin</option>
+                                <option value="Selasa">Selasa</option>
+                                <option value="Rabu">Rabu</option>
+                                <option value="Kamis">Kamis</option>
+                                <option value="Jumat">Jumat</option>
+                                <option value="Sabtu">Sabtu</option>
+                                <option value="Minggu">Minggu</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="filter-tanggal" class="block text-sm font-medium text-gray-700 mb-1">Tanggal</label>
+                            <input type="date" id="filter-tanggal" class="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div>
+                            <label for="filter-jam" class="block text-sm font-medium text-gray-700 mb-1">Jam Ke-</label>
+                            <select id="filter-jam" class="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="">-- Pilih Jam --</option> <option value="1">Jam 1 (07.00 - 07.50)</option>
+                                <option value="2">Jam 2 (07.50 - 08.40)</option>
+                                <option value="3">Jam 3 (08.45 - 09.35)</option>
+                                <option value="4">Jam 4 (09.35 - 10.25)</option>
+                                <option value="5">Jam 5 (10.30 - 11.20)</option>
+                                <option value="6">Jam 6 (11.20 - 12.10)</option>
+                                <option value="7">Jam 7 (13.10 - 14.00)</option>
+                                <option value="8">Jam 8 (14.00 - 14.50)</option>
+                                <option value="9">Jam 9 (14.55 - 15.45)</option>
+                                <option value="10">Jam 10 (15.45 - 16.35)</option>
+                                <option value="11">Jam 11 (18.15 - 19.05)</option>
+                                <option value="12">Jam 12 (19.05 - 19.55)</option>
+                            </select>
+                        </div>
+                        <button id="search-btn" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-4 rounded-lg shadow-md transition duration-300">
+                            Cari
+                        </button>
+                    </div>
+
+                    <h2 class="text-xl font-semibold text-gray-800 mb-1">Hasil Pencarian</h2>
+                    <p id="search-info" class="text-sm text-gray-600 mb-4">Menampilkan semua ruangan. Pilih filter di atas untuk mencari ketersediaan hari/jam tertentu.</p>
+
+                    <div id="room-list-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        </div>
+                </div>
+
+                <div id="page-detail" class="page">
+                    <button onclick="navigateTo('page-dashboard')" class="text-blue-600 hover:underline mb-4 inline-block">&larr; Kembali ke Dashboard</button>
+                    <h1 class="text-2xl font-bold text-gray-800 mb-2">Detail Jadwal: <span id="detail-room-name"></span></h1>
+                    
+                    <p class="text-lg text-blue-700 font-semibold mb-4">
+                        Hari: <span id="detail-hari-info" class="font-normal">--</span> | 
+                        Tanggal: <span id="detail-tanggal-info" class="font-normal">--</span>
+                    </p>
+                    <p class="text-gray-600 mb-4">Silakan pilih slot jam yang kosong (hijau) atau tap/hover slot terisi (merah) untuk lihat detail.</p>
+                    
+                    <div id="schedule-table-container" class="bg-white p-4 rounded-lg shadow-md overflow-x-auto">
+                        </div>
+
+                    <button id="propose-btn" class="w-full md:w-1/2 lg:w-1/3 mx-auto block bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition duration-300 mt-6" disabled>
+                        Ajukan Peminjaman (0 Slot Dipilih)
+                    </button>
+                </div>
+
+                <div id="page-form" class="page">
+                    <button onclick="navigateTo('page-detail')" class="text-blue-600 hover:underline mb-4 inline-block">&larr; Kembali ke Detail Jadwal</button>
+                    <h1 class="text-2xl font-bold text-gray-800 mb-6">Formulir Peminjaman</h1>
+
+                    <div class="md:flex md:gap-8">
+                        <div class="mb-6 md:w-1/3 md:mb-0">
+                            <h2 class="text-lg font-semibold text-gray-700 mb-2">Slot yang Diajukan:</h2>
+                            <div id="selected-slots-summary" class="bg-white p-4 rounded-lg shadow-sm space-y-2">
+                                </div>
+                        </div>
+
+                        <form id="proposal-form" class="space-y-4 bg-white p-6 rounded-lg shadow-md md:w-2/3">
+                            <div>
+                                <label for="form-fakultas" class="block text-sm font-medium text-gray-700 mb-1">Fakultas</label>
+                                <select id="form-fakultas" class="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </select>
+                            </div>
+                            <div>
+                                <label for="form-prodi" class="block text-sm font-medium text-gray-700 mb-1">Prodi</label>
+                                <select id="form-prodi" class="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" disabled>
+                                    </select>
+                            </div>
+                            <div>
+                                <label for="form-matkul" class="block text-sm font-medium text-gray-700 mb-1">Nama Mata Kuliah</label>
+                                <input type="text" id="form-matkul" class="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Contoh: Basis Data Lanjut (Offering A)">
+                            </div>
+                            <div>
+                                <label for="form-dosen" class="block text-sm font-medium text-gray-700 mb-1">Dosen Pengampu</label>
+
+                                <input type="text" id="form-dosen" class="w-full p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Contoh: Dr. John Doe, M.Kom">
+                            </div>
+
+                            <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg shadow-md transition duration-300">
+                                Kirim Ajuan Peminjaman
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div id="page-history" class="page">
+                    <h1 class="text-2xl font-bold text-gray-800 mb-6">History Ajuan Saya</h1>
+                    
+                    <div class="bg-white p-6 rounded-lg shadow-md space-y-4">
+                        <p class="text-gray-600 text-center">Belum ada history ajuan.</p>
+                        
+                        </div>
+                </div>
+
+                <div id="page-profile" class="page">
+                    <h1 class="text-2xl font-bold text-gray-800 mb-6">Profil Saya</h1>
+                    
+                    <div class="bg-white p-6 rounded-lg shadow-md max-w-lg mx-auto">
+                        <form class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">NIM</label>
+                                <input type="text" value="12345678" class="w-full p-2 border border-gray-300 rounded-lg bg-gray-100" readonly>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Nama Mahasiswa</label>
+                                <input type="text" value="Ahmad Budi" class="w-full p-2 border border-gray-300 rounded-lg bg-gray-100" readonly>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Prodi</label>
+                                <input type="text" value="S1 Informatika" class="w-full p-2 border border-gray-300 rounded-lg bg-gray-100" readonly>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Fakultas</label>
+                                <input type="text" value="Fakultas Teknik" class="w-full p-2 border border-gray-300 rounded-lg bg-gray-100" readonly>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+            </div> </div> </div>
+
+            </div> </div> </div> <div id="notification-modal" class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center p-4 z-50" style="display: none;">
+        <div class="bg-white p-6 rounded-lg shadow-xl max-w-sm w-full text-center">
+            <h3 id="modal-title" class="text-xl font-bold text-gray-800 mb-4">Notifikasi</h3>
+            <p id="modal-message" class="text-gray-600 mb-6">Ini adalah pesan notifikasi.</p>
+            <button id="modal-close-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-6 rounded-lg">
+                Tutup
+            </button>
+        </div>
+    </div>
+
+    <div id="schedule-tooltip" class="hidden absolute z-50 bg-gray-900 text-white p-3 rounded-lg shadow-xl text-sm max-w-xs" style="pointer-events: none;">
+        </div>
+
+
+    <script>
+        // --- DATABASE PROTOTYPE (MOCK DATA) ---
+        const mockRoomSchedules = {
+            'A19 - 101': { 'Senin': [1, 1, 0, 0, 5, 5, 0, 0, 9, 0, 0, 0], 'Selasa': [0, 0, 2, 2, 0, 0, 6, 6, 0, 0, 0, 0], 'Rabu':   [3, 3, 0, 0, 7, 7, 0, 0, 0, 0, 0, 0], 'Kamis':  [0, 0, 4, 4, 0, 0, 8, 8, 0, 0, 0, 0], 'Jumat':  [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 11, 11], 'Sabtu': [0,0,0,0,0,0,0,0,0,0,0,0], 'Minggu': [0,0,0,0,0,0,0,0,0,0,0,0] },
+            'A19 - 102': { 'Senin': [0, 0, 2, 2, 0, 0, 7, 7, 0, 0, 10, 10], 'Selasa': [1, 1, 0, 0, 6, 6, 0, 0, 0, 0, 0, 0], 'Rabu':   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 'Kamis':  [3, 3, 0, 0, 8, 8, 0, 0, 0, 0, 0, 0], 'Jumat':  [4, 4, 0, 0, 5, 5, 0, 0, 9, 0, 0, 0], 'Sabtu': [0,0,0,0,0,0,0,0,0,0,0,0], 'Minggu': [0,0,0,0,0,0,0,0,0,0,0,0] },
+            'A19 - 201': { 'Senin': [4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 'Selasa': [0, 0, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0], 'Rabu':   [1, 1, 5, 5, 0, 0, 8, 8, 0, 0, 0, 0], 'Kamis':  [2, 2, 0, 0, 6, 6, 0, 0, 0, 0, 0, 0], 'Jumat':  [0, 0, 7, 7, 0, 0, 0, 0, 0, 0, 0, 0], 'Sabtu': [0,0,0,0,0,0,0,0,0,0,0,0], 'Minggu': [0,0,0,0,0,0,0,0,0,0,0,0] },
+            'A20 - 505': { 'Senin': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 11], 'Selasa': [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 'Rabu':   [1, 1, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0], 'Kamis':  [0, 0, 0, 0, 6, 6, 7, 7, 0, 0, 0, 0], 'Jumat':  [3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 'Sabtu': [0,0,0,0,0,0,0,0,0,0,0,0], 'Minggu': [0,0,0,0,0,0,0,0,0,0,0,0] },
+            'A20 - 506': { 'Senin': [8, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 'Selasa': [0, 0, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0], 'Rabu':   [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 'Kamis':  [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], 'Jumat':  [2, 2, 0, 0, 9, 9, 0, 0, 0, 0, 0, 0], 'Sabtu': [0,0,0,0,0,0,0,0,0,0,0,0], 'Minggu': [0,0,0,0,0,0,0,0,0,0,0,0] }
+        };
+        
+        // Data mata kuliah palsu (diperkaya dengan detail)
+        const mockCourses = {
+            1: { name: 'Basis Data', lecturer: 'Dr. John Doe, M.Kom', dept: 'Informatika', faculty: 'Teknik' },
+            2: { name: 'Struktur Data', lecturer: 'Prof. Jane Smith, Ph.D', dept: 'Informatika', faculty: 'Teknik' },
+            3: { name: 'Kalkulus', lecturer: 'Dr. Ahmad, M.Si', dept: 'Matematika', faculty: 'MIPA' },
+            4: { name: 'Aljabar Linear', lecturer: 'Dr. Siti, M.Si', dept: 'Matematika', faculty: 'MIPA' },
+            5: { name: 'Workshop Mobile', lecturer: 'Prof. Budi, M.Kom', dept: 'Informatika', faculty: 'Teknik' },
+            6: { name: 'Manajemen Proyek', lecturer: 'Prof. Rini, M.M.', dept: 'Manajemen', faculty: 'Ekonomi' },
+            7: { name: 'Grafika Komputer', lecturer: 'Dr. Eka, M.Kom', dept: 'Informatika', faculty: 'Teknik' },
+            8: { name: 'Sistem Operasi', lecturer: 'Dr. Fajar, M.Kom', dept: 'Informatika', faculty: 'Teknik' },
+            9: { name: 'Jaringan Komputer', lecturer: 'Prof. Gani, M.Kom', dept: 'Informatika', faculty: 'Teknik' },
+            10: { name: 'Workshop Web', lecturer: 'Dr. Hani, M.Kom', dept: 'Informatika', faculty: 'Teknik' },
+            11: { name: 'Sistem Pakar', lecturer: 'Dr. Indah, M.Kom', dept: 'Informatika', faculty: 'Teknik' }
+        };
+
+        // DATA BARU UNTUK FAKULTAS DAN PRODI
+        const mockFakultasProdi = {
+            'Teknik': ['Informatika', 'Sipil', 'Mesin', 'Elektro', 'Industri'],
+            'MIPA': ['Matematika', 'Fisika', 'Kimia', 'Biologi'],
+            'Ekonomi': ['Manajemen', 'Akuntansi', 'Ekonomi Pembangunan'],
+            'Sastra': ['Sastra Inggris', 'Sastra Indonesia', 'Seni Rupa', 'Desain Komunikasi Visual'],
+            'Ilmu Sosial': ['Psikologi', 'Sosiologi', 'Geografi']
+        };
+
+        const days = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat']; // Hari utama untuk tabel
+        const hours = Array.from({length: 12}, (_, i) => i + 1); // 12 jam
+        const mockJamLabels = {
+            1: '07.00-07.50', 2: '07.50-08.40', 3: '08.45-09.35', 4: '09.35-10.25',
+            5: '10.30-11.20', 6: '11.20-12.10', 7: '13.10-14.00', 8: '14.00-14.50',
+            9: '14.55-15.45', 10: '15.45-16.35', 11: '18.15-19.05', 12: '19.05-19.55'
+        };
+
+        // --- MANAJEMEN STATE APLIKASI ---
+        let currentRoomId = null;  // Ruangan yang sedang dilihat
+        let selectedSlots = [];    // Slot yang dipilih untuk diajukan
+        const appShell = document.getElementById('app-shell');
+        const pageLogin = document.getElementById('page-login');
+        const pageTitle = document.getElementById('page-title');
+
+        // --- FUNGSI NAVIGASI & SHELL ---
+        
+        function navigateTo(pageId, navId = null) {
+        // 1. Sembunyikan semua halaman
+            appShell.querySelectorAll('.page').forEach(page => {
+            page.classList.remove('active');
+        });
+        // 2. Tampilkan halaman yang dituju
+        const targetPage = document.getElementById(pageId);
+        if (targetPage) {
+            targetPage.classList.add('active');
+        }
+
+        // 3. Update Sidebar (HANYA jika navId diberikan)
+        if (navId) {
+            const sidebarLinks = document.querySelectorAll('#sidebar nav a');
+            // Reset semua link
+            sidebarLinks.forEach(link => {
+                link.classList.remove('bg-blue-100', 'text-blue-700', 'font-semibold');
+                link.classList.add('text-gray-600', 'hover:bg-gray-100');
+            });
+
+            // Aktifkan link yang dituju
+            const activeLink = document.getElementById(navId);
+            if (activeLink) {
+                activeLink.classList.add('bg-blue-100', 'text-blue-700', 'font-semibold');
+                activeLink.classList.remove('text-gray-600', 'hover:bg-gray-100');
+            }
+        }
+
+    // 4. Update Judul Navbar
+    if (pageId === 'page-dashboard') pageTitle.textContent = 'Cari Ruangan (GKB)';
+    if (pageId === 'page-detail') pageTitle.textContent = 'Detail Jadwal Ruangan';
+    if (pageId === 'page-form') pageTitle.textContent = 'Formulir Peminjaman';
+    if (pageId === 'page-history') pageTitle.textContent = 'History Ajuan';
+    if (pageId === 'page-profile') pageTitle.textContent = 'Profil Saya';
+
+    // 5. (Opsional) Tutup sidebar di HP jika sedang terbuka
+    if (!document.getElementById('sidebar-overlay').classList.contains('hidden')) {
+        toggleSidebar();
+    }
+}
+
+        function logout() {
+            appShell.classList.add('hidden');
+            pageLogin.classList.add('active');
+            pageLogin.classList.remove('hidden');
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+        }
+
+        // --- FUNGSI FORMULIR (BARU) ---
+        function populateFakultasDropdown() {
+            const fakultasSelect = document.getElementById('form-fakultas');
+            fakultasSelect.innerHTML = '<option value="">-- Pilih Fakultas --</option>'; // Opsi default
+            for (const fakultas in mockFakultasProdi) {
+                fakultasSelect.innerHTML += `<option value="${fakultas}">${fakultas}</option>`;
+            }
+        }
+
+        function updateProdiDropdown(selectedFakultas) {
+            const prodiSelect = document.getElementById('form-prodi');
+            prodiSelect.innerHTML = '<option value="">-- Pilih Prodi --</option>'; // Opsi default
+            if (selectedFakultas && mockFakultasProdi[selectedFakultas]) {
+                mockFakultasProdi[selectedFakultas].forEach(prodi => {
+                    prodiSelect.innerHTML += `<option value="${prodi}">${prodi}</option>`;
+                });
+                prodiSelect.disabled = false; // Aktifkan dropdown prodi
+            } else {
+                prodiSelect.disabled = true; // Nonaktifkan jika tidak ada fakultas dipilih
+            }
+        }
+
+
+        // --- FUNGSI TAMPILAN (RENDER) ---
+        
+        // 1. Render Daftar Ruangan (Dashboard)
+        function renderRoomList(filter = {}) {
+            const container = document.getElementById('room-list-container');
+            const infoEl = document.getElementById('search-info'); // Info teks baru
+            container.innerHTML = ''; 
+            let found = false;
+
+            // PERUBAHAN DI SINI: Update teks info filter
+            if (filter.hari && filter.jam) {
+                infoEl.textContent = `Menampilkan hasil untuk: ${filter.gedung} - ${filter.hari}, Jam ke-${filter.jam}`;
+            } else {
+                infoEl.textContent = `Menampilkan semua ruangan (${filter.gedung}). Filter berdasarkan hari dan jam untuk cek ketersediaan.`;
+            }
+
+            for (const roomName in mockRoomSchedules) {
+                let isAvailable = true;
+                if (filter.gedung && filter.gedung !== 'Semua') {
+                    if (!roomName.startsWith(filter.gedung)) continue;
+                }
+                if (filter.hari && filter.jam) {
+                    // Pastikan hari ada di data jadwal (termasuk Sabtu/Minggu)
+                    const schedule = mockRoomSchedules[roomName][filter.hari];
+                    const jamIndex = parseInt(filter.jam) - 1;
+                    if (schedule && schedule[jamIndex] !== 0) { isAvailable = false; }
+                }
+                if (isAvailable) {
+                    found = true;
+                    container.innerHTML += `
+                        <div class="bg-white p-4 rounded-lg shadow-md flex justify-between items-center">
+                            <div>
+                                <h3 class="font-semibold text-lg text-gray-800">${roomName}</h3>
+                                <p class="text-sm ${filter.jam ? 'text-green-600' : 'text-gray-500'}">
+                                    ${filter.jam ? 'Tersedia pada jam terpilih' : 'Cek detail untuk jadwal'}
+                                </p>
+                            </div>
+                            <button onclick="showRoomDetail('${roomName}')" class="text-gray-500 hover:text-gray-800 p-2 rounded-full hover:bg-gray-200">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h.01M12 12h.01M19 12h.01M6 12a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0zm7 0a1 1 0 11-2 0 1 1 0 012 0z" />
+                                </svg>
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+            if (!found) container.innerHTML = `<p class="text-gray-500 text-center md:col-span-2">Tidak ada ruangan yang tersedia sesuai filter.</p>`;
+        }
+
+        // 2. Tampilkan Detail Jadwal Ruangan
+        function showRoomDetail(roomName) {
+            currentRoomId = roomName;
+            selectedSlots = [];
+            document.getElementById('detail-room-name').textContent = roomName;
+
+            // PERUBAHAN DI SINI: Ambil dan tampilkan info hari/tanggal
+            const selectedDate = document.getElementById('filter-tanggal').value;
+            const selectedDay = document.getElementById('filter-hari').value;
+            document.getElementById('detail-hari-info').textContent = selectedDay;
+            document.getElementById('detail-tanggal-info').textContent = selectedDate;
+            // AKHIR PERUBAHAN
+            
+            const tableContainer = document.getElementById('schedule-table-container');
+            const schedule = mockRoomSchedules[roomName];
+
+            let tableHTML = `<table class="w-full border-collapse text-center"><thead><tr class="bg-gray-100">`;
+            tableHTML += `<th class="border p-2 font-semibold">Hari</th>`;
+            hours.forEach(hour => {
+                tableHTML += `<th class="border p-2 font-semibold text-sm">Jam ${hour}<br><span class="text-xs font-normal">(${mockJamLabels[hour] || ''})</span></th>`;
+            });
+            tableHTML += `</tr></thead><tbody>`;
+
+            days.forEach(day => { // Hanya menampilkan hari Senin-Jumat di tabel detail
+                tableHTML += `<tr><td class="border p-2 font-semibold bg-gray-50">${day}</td>`;
+                const daySchedule = schedule[day];
+                daySchedule.forEach((courseId, index) => {
+                    const hour = index + 1;
+                    const isKosong = (courseId === 0);
+                    const checkboxId = `${roomName}-${day}-${hour}`;
+                    
+                    tableHTML += `<td class="border p-1 align-middle">`;
+                    tableHTML += `
+                        <input 
+                            type="checkbox" 
+                            id="${checkboxId}" 
+                            class="hidden schedule-checkbox" 
+                            onchange="toggleSlot('${roomName}', '${day}', ${hour})"
+                            ${isKosong ? '' : 'disabled'}
+                        >
+                        <label 
+                            for="${checkboxId}" 
+                            class="block p-2 rounded-md border text-xs cursor-pointer transition-all duration-200 ${isKosong ? 'border-green-300 bg-green-50 hover:bg-green-100' : 'border-red-200'}"
+                            ${!isKosong ? `onmouseenter="showTooltip(event, ${courseId})"` : ''}
+                            ${!isKosong ? `onmouseleave="hideTooltip()"` : ''}
+                            ${!isKosong ? `onclick="showTooltip(event, ${courseId})"` : ''}
+                        >
+                            ${isKosong 
+                                ? 'KOSONG' 
+                                : `<span class="course-title">${mockCourses[courseId]?.name || 'TERISI'}</span>`
+                            }
+                        </label>
+                    `;
+                    tableHTML += `</td>`;
+                });
+                tableHTML += `</tr>`;
+            });
+
+            tableHTML += `</tbody></table>`;
+            tableContainer.innerHTML = tableHTML;
+
+            updateProposeButton();
+            navigateTo('page-detail');
+        }
+
+        // 3. Update Tombol "Ajukan Peminjaman"
+        function updateProposeButton() {
+            const btn = document.getElementById('propose-btn');
+            const count = selectedSlots.length;
+            if (count > 0) {
+                btn.disabled = false;
+                btn.textContent = `Ajukan Peminjaman (${count} Slot Dipilih)`;
+                btn.classList.remove('bg-gray-400');
+                btn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+            } else {
+                btn.disabled = true;
+                btn.textContent = `Ajukan Peminjaman (0 Slot Dipilih)`;
+                btn.classList.add('bg-gray-400');
+                btn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+            }
+        }
+
+        // 4. Render Halaman Formulir
+        function renderForm() {
+            const summaryContainer = document.getElementById('selected-slots-summary');
+            summaryContainer.innerHTML = '';
+            
+            // PERUBAHAN DI SINI: Ambil info tanggal/hari dan tampilkan di card kiri
+            const selectedDate = document.getElementById('filter-tanggal').value;
+            const selectedDay = document.getElementById('filter-hari').value;
+            
+            summaryContainer.innerHTML += `
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-3 rounded-md mb-4">
+                    <p class="font-semibold text-blue-800">Hari: <span class="font-normal">${selectedDay || 'N/A'}</span></p>
+                    <p class="font-semibold text-blue-800">Tanggal: <span class="font-normal">${selectedDate || 'N/A'}</span></p>
+                </div>
+            `;
+            // AKHIR PERUBAHAN
+
+            if (selectedSlots.length === 0) {
+                summaryContainer.innerHTML += '<p class="text-red-500">Tidak ada slot jam yang dipilih.</p>';
+            }
+
+            // --- Bagian Kiri (Ringkasan Teks) ---
+            const groupedSlots = selectedSlots.reduce((acc, slot) => {
+                const key = `${slot.room} (${slot.day})`;
+                if (!acc[key]) acc[key] = [];
+                acc[key].push(slot.hour);
+                return acc;
+            }, {});
+
+            if (selectedSlots.length > 0) {
+                for (const key in groupedSlots) {
+                    const hours = groupedSlots[key].sort((a, b) => a - b).join(', ');
+                    summaryContainer.innerHTML += `
+                        <div class="border-b pb-2 mb-2">
+                            <p class="font-semibold text-gray-800">${key}</p>
+                            <p class="text-sm text-gray-600">Jam ke: ${hours}</p>
+                        </div>
+                    `;
+                }
+            } 
+            // Bagian 'else' dihapus karena sudah ditangani oleh pengecekan 'if (selectedSlots.length === 0)'
+
+
+            // --- PERUBAHAN DI SINI: Hapus isian teks konfirmasi di form kanan ---
+            // (Blok kode yang mengisi 'form-tanggal-konfirmasi', 'form-hari-konfirmasi', 'form-jam-konfirmasi' dihapus)
+
+            // --- Bagian Kanan (Reset Form) ---
+            populateFakultasDropdown();
+            updateProdiDropdown(null); // Reset prodi
+            document.getElementById('proposal-form').reset(); // Reset semua input (matkul, dosen, dll)
+
+            navigateTo('page-form');
+        }
+        
+        // --- FUNGSI INTERAKSI ---
+        
+        // 1. Saat checkbox di-klik
+        function toggleSlot(roomName, day, hour) {
+            const slotIndex = selectedSlots.findIndex(slot => 
+                slot.room === roomName && slot.day === day && slot.hour === hour
+            );
+            if (slotIndex > -1) {
+                selectedSlots.splice(slotIndex, 1);
+            } else {
+                selectedSlots.push({ room: roomName, day: day, hour: hour });
+            }
+            updateProposeButton();
+        }
+
+        // 2. Fungsi Tooltip Detail Jadwal
+        const tooltip = document.getElementById('schedule-tooltip');
+
+        function showTooltip(event, courseId) {
+            event.stopPropagation(); // Mencegah event 'click' di body (untuk hide)
+            const course = mockCourses[courseId];
+            if (!course) return;
+
+            tooltip.innerHTML = `
+                <strong class="block text-base">${course.name}</strong>
+                <span class="block text-gray-300">${course.lecturer}</span>
+                <span class="block text-xs text-gray-400 pt-1 mt-1 border-t border-gray-700">${course.dept}, ${course.faculty}</span>
+            `;
+            
+            tooltip.style.display = 'block';
+            const rect = event.target.getBoundingClientRect();
+            
+            let top = rect.bottom + window.scrollY + 5;
+            let left = rect.left + window.scrollX;
+            
+            if (left + tooltip.offsetWidth > window.innerWidth) {
+                left = window.innerWidth - tooltip.offsetWidth - 10;
+            }
+            if (top + tooltip.offsetHeight > window.innerHeight + window.scrollY) {
+                top = rect.top + window.scrollY - tooltip.offsetHeight - 5; 
+            }
+
+            tooltip.style.left = `${left}px`;
+            tooltip.style.top = `${top}px`;
+        }
+
+        function hideTooltip() {
+            tooltip.style.display = 'none';
+        }
+
+        // 3. Fungsi Notifikasi Modal (Pengganti alert())
+        function showModal(title, message) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-message').textContent = message;
+            document.getElementById('notification-modal').style.display = 'flex';
+        }
+        function closeModal() {
+            document.getElementById('notification-modal').style.display = 'none';
+        }
+
+        // --- EVENT LISTENERS (Menghubungkan tombol, dll) ---
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            const today = new Date();
+            
+            // Inisialisasi tanggal hari ini
+            try {
+                document.getElementById('filter-tanggal').valueAsDate = today;
+            } catch(e) {
+                const yyyy = today.getFullYear();
+                const mm = String(today.getMonth() + 1).padStart(2, '0');
+                const dd = String(today.getDate()).padStart(2, '0');
+                document.getElementById('filter-tanggal').value = `${yyyy}-${mm}-${dd}`;
+            }
+
+            // PERUBAHAN DI SINI: Set filter hari ke hari ini
+            const dayIndex = today.getDay(); // 0=Minggu, 1=Senin, ..., 6=Sabtu
+            const daysOfWeek = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const todayDayName = daysOfWeek[dayIndex];
+            const hariSelect = document.getElementById('filter-hari');
+            // Cek apakah hari ini ada di opsi dropdown
+            if (Array.from(hariSelect.options).some(opt => opt.value === todayDayName)) {
+                hariSelect.value = todayDayName;
+            }
+
+            
+            // Inisialisasi dropdown fakultas saat load (meskipun form tersembunyi)
+            populateFakultasDropdown();
+            updateProdiDropdown(null); // Panggil dengan null untuk disable prodi
+
+            // Tambahkan listener untuk dropdown fakultas
+            document.getElementById('form-fakultas').addEventListener('change', (e) => {
+                updateProdiDropdown(e.target.value);
+            });
+
+            // Halaman Login
+            document.getElementById('login-form').addEventListener('submit', (e) => {
+                e.preventDefault(); 
+                appShell.classList.remove('hidden');
+                pageLogin.classList.remove('active');
+                pageLogin.classList.add('hidden');
+                
+                // Panggil renderList dengan filter default (gedung semua, tapi HARI ini)
+                const gedung = document.getElementById('filter-gedung').value;
+                const hari = document.getElementById('filter-hari').value;
+                renderRoomList({ gedung: gedung, hari: hari, jam: null }); // Tampilkan info hari ini
+                navigateTo('page-dashboard');
+            });
+
+            // Tombol Cari di Dashboard
+            document.getElementById('search-btn').addEventListener('click', () => {
+                const gedung = document.getElementById('filter-gedung').value;
+                const hari = document.getElementById('filter-hari').value;
+                const jam = document.getElementById('filter-jam').value;
+                renderRoomList({ gedung, hari, jam });
+            });
+
+            // Tombol "Ajukan Peminjaman" di Halaman Detail
+            document.getElementById('propose-btn').addEventListener('click', () => {
+                renderForm();
+            });
+
+            // Tombol "Kirim Ajuan" di Halaman Form
+            document.getElementById('proposal-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                // Validasi sederhana (opsional, tapi bagus)
+                if (!document.getElementById('form-fakultas').value || !document.getElementById('form-prodi').value || !document.getElementById('form-matkul').value || !document.getElementById('form-dosen').value) {
+                    showModal('Error', 'Harap lengkapi semua isian (Fakultas, Prodi, Matkul, dan Dosen).');
+                    return;
+                }
+                
+                e.target.reset(); // Kosongkan form (termasuk dropdown)
+                selectedSlots = [];
+                showModal('Ajuan Terkirim', 'Ajuan peminjaman ruangan Anda telah berhasil dikirim. Silakan tunggu konfirmasi.');
+            });
+
+            // Tombol Tutup Modal
+            document.getElementById('modal-close-btn').addEventListener('click', () => {
+                closeModal();
+                if (document.getElementById('page-form').classList.contains('active')) {
+                    // Panggil renderList dengan filter default lagi
+                    const gedung = document.getElementById('filter-gedung').value;
+                    const hari = document.getElementById('filter-hari').value;
+                    renderRoomList({ gedung: gedung, hari: hari, jam: null });
+                    navigateTo('page-dashboard');
+                }
+            });
+
+            // Klik di mana saja untuk menutup tooltip
+            document.addEventListener('click', hideTooltip);
+
+        });
+
+    </script>
+</body>
+</html>
